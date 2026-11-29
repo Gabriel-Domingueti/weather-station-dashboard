@@ -231,8 +231,11 @@ def fetch_city_weather_records(
 
     by_ts: dict[datetime, dict[str, Any]] = {}
     for rec in archive_records:
+        ts: datetime = rec["timestamp"]
+        if ts > now_utc:
+            continue
         if any(rec.get(k) is not None for k in ("temperature", "humidity", "pressure")):
-            by_ts[rec["timestamp"]] = rec
+            by_ts[ts] = rec
 
     # Se end_date alcança os últimos 5 dias (onde o ERA5 Archive pode ter lacuna),
     # complementa com a API de tempo real/recente (Open-Meteo Forecast past_days=5).

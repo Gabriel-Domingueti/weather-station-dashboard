@@ -18,7 +18,10 @@ function last7Days(): DateRange {
 }
 
 function toISODate(date: Date): string {
-  return date.toISOString().slice(0, 10);
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
 }
 
 export function Dashboard() {
@@ -28,6 +31,9 @@ export function Dashboard() {
 
   const { data: latestData } = useLatestReading(city);
   const { data, isLoading, isError } = useHistoricalData(range, metric, city);
+
+  const nowMs = Date.now();
+  const pastReadings = data?.filter((r) => new Date(r.timestamp).getTime() <= nowMs);
 
   const lastUpdated = latestData?.reading?.timestamp
     ? new Date(latestData.reading.timestamp).toLocaleString("pt-BR")
@@ -56,7 +62,7 @@ export function Dashboard() {
 
       {isLoading && <p className="status-message">Carregando histórico…</p>}
       {isError && <p className="status-message status-message--error">Não foi possível carregar o histórico.</p>}
-      {data && <WeatherChart data={data} metric={metric} />}
+      {pastReadings && <WeatherChart data={pastReadings} metric={metric} />}
     </main>
   );
 }

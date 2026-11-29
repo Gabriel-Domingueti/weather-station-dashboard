@@ -156,7 +156,12 @@ class CSVRepository:
 
         df = pd.concat(frames, ignore_index=True)
         df["timestamp"] = pd.to_datetime(df["timestamp"], utc=True, format="mixed")
-        mask = (df["timestamp"].dt.date >= start) & (df["timestamp"].dt.date <= end)
+        now_utc = datetime.now(timezone.utc)
+        mask = (
+            (df["timestamp"].dt.date >= start)
+            & (df["timestamp"].dt.date <= end)
+            & (df["timestamp"] <= now_utc)
+        )
         return df.loc[mask].sort_values("timestamp").reset_index(drop=True)
 
     async def _fetch_csv(self, url: str) -> pd.DataFrame:
@@ -225,7 +230,8 @@ class CSVRepository:
     async def fetch_city_raw_data(self, city_key: str) -> pd.DataFrame:
         """
         Busca a série horária completa de uma cidade do Sul de Minas
-        (data/sul_de_minas/{city_key}.csv) com cache em memória.
+        (data/sul_de_minas/{city_key}.csv) com cache em memória,
+        filtrando apenas horários até o instante atual (<= now_utc).
         """
         safe_key = city_key.strip().lower()
         cache_key = f"raw:{safe_key}"
@@ -233,7 +239,7 @@ class CSVRepository:
         if cache_key in _CITY_DF_CACHE:
             ts, cached_df = _CITY_DF_CACHE[cache_key]
             if now - ts < _CACHE_TTL:
-                return cached_df.copy()
+                return cached_df[cached_df["timestamp"] <= now].copy()
 
         local_raw = self._data_dir / "sul_de_minas" / f"{safe_key}.csv"
         if local_raw.exists():
@@ -243,7 +249,7 @@ class CSVRepository:
                     df["timestamp"] = pd.to_datetime(df["timestamp"], utc=True, format="mixed")
                     df = df.sort_values("timestamp").reset_index(drop=True)
                     _CITY_DF_CACHE[cache_key] = (now, df)
-                    return df.copy()
+                    return df[df["timestamp"] <= now].copy()
             except Exception as e:
                 logger.warning("Falha ao ler %s local (%s)...", local_raw.name, e)
 
@@ -255,7 +261,7 @@ class CSVRepository:
                     df["timestamp"] = pd.to_datetime(df["timestamp"], utc=True, format="mixed")
                     df = df.sort_values("timestamp").reset_index(drop=True)
                     _CITY_DF_CACHE[cache_key] = (now, df)
-                    return df.copy()
+                    return df[df["timestamp"] <= now].copy()
             except Exception as e:
                 logger.warning("Falha ao buscar %s do GitHub (%s)...", url, e)
 
@@ -265,5 +271,10 @@ class CSVRepository:
         df = await self.fetch_city_raw_data(city_key)
         if df.empty:
             return pd.DataFrame(columns=["timestamp", "temperature", "humidity", "pressure"])
-        mask = (df["timestamp"].dt.date >= start) & (df["timestamp"].dt.date <= end)
+        now_utc = datetime.now(timezone.utc)
+        mask = (
+            (df["timestamp"].dt.date >= start)
+            & (df["timestamp"].dt.date <= end)
+            & (df["timestamp"] <= now_utc)
+        )
         return df.loc[mask].sort_values("timestamp").reset_index(drop=True)
