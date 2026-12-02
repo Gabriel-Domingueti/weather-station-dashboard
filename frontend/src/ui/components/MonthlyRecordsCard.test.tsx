@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, fireEvent } from "@testing-library/react";
 import { describe, it, expect, vi } from "vitest";
 import { MonthlyRecordsCard } from "./MonthlyRecordsCard";
 import * as hooks from "@/application/hooks/useMonthlyRecords";
@@ -60,7 +60,28 @@ describe("MonthlyRecordsCard", () => {
     } as any);
 
     render(<MonthlyRecordsCard />);
+    expect(screen.getByText(/Recordes do Mês \(08\/2026\)/i)).toBeInTheDocument();
     expect(screen.getByText(/35.5°C em 15\/08\/2026/)).toBeInTheDocument();
     expect(screen.getByText(/12°C em 01\/08\/2026/)).toBeInTheDocument();
+  });
+
+  it("allows filtering by month and year", () => {
+    const spy = vi.spyOn(hooks, "useMonthlyRecords").mockReturnValue({
+      isLoading: false,
+      data: {
+        month: "2025-05",
+        temperature: { max_value: 28.0, max_date: "2025-05-10", min_value: 10.0, min_date: "2025-05-20" },
+        humidity: { max_value: 95, max_date: "2025-05-11", min_value: 42, min_date: "2025-05-15" },
+        pressure: { max_value: 918, max_date: "2025-05-03", min_value: 908, min_date: "2025-05-22" },
+      },
+      isError: false,
+    } as any);
+
+    render(<MonthlyRecordsCard city="varginha" />);
+
+    fireEvent.change(screen.getByLabelText("Selecionar mês"), { target: { value: "5" } });
+    fireEvent.change(screen.getByLabelText("Selecionar ano"), { target: { value: "2025" } });
+
+    expect(spy).toHaveBeenLastCalledWith(2025, 5, "varginha");
   });
 });

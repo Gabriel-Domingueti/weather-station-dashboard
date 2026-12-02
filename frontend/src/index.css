@@ -316,14 +316,47 @@ body {
 
 /* ─── Monthly Records Card ──────────────────────────────── */
 
+.monthly-records-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
 .monthly-records-header {
-  margin: 0 0 12px;
+  margin: 0;
   font-family: var(--font-heading);
   font-weight: 600;
   font-size: 0.95rem;
   text-transform: uppercase;
   letter-spacing: 0.03em;
   color: var(--color-text-secondary);
+}
+
+.monthly-records-filters {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.monthly-records-select {
+  background: var(--color-bg);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-pill);
+  color: var(--color-text-primary);
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  padding: 5px 10px;
+  outline: none;
+  cursor: pointer;
+  transition: border-color 0.15s ease;
+}
+
+.monthly-records-select:focus,
+.monthly-records-select:hover {
+  border-color: var(--color-text-secondary);
 }
 
 .monthly-record {
